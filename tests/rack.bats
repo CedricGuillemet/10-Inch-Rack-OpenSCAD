@@ -18,6 +18,7 @@ setup_file() {
         secondary_enabled secondary_width secondary_depth secondary_height
         secondary_count device_separation
         front_cover front_cover_hex_diameter front_cover_web_thickness front_cover_border
+        primary_front_cover secondary_front_cover
     )
     for p in "${params[@]}"; do
         param_defined "$p" || { echo "Missing parameter: $p"; return 1; }
@@ -85,11 +86,30 @@ setup_file() {
     assert_views_exist "secondary_thin"
 }
 
+@test "independent front covers with one shared perforated wall" {
+    local primary secondary stem
+    for primary in true false; do
+        for secondary in true false; do
+            stem="covers_${primary}_${secondary}"
+            render_views "$stem" -D 'secondary_enabled=true' -D 'rack_height=2' \
+                -D 'secondary_count=2' -D 'device_separation=0' -D 'case_thickness=3' \
+                -D "primary_front_cover=$primary" -D "secondary_front_cover=$secondary"
+            assert_views_exist "$stem"
+        done
+    done
+}
+
+@test "explicit device cover overrides legacy cover flag" {
+    render_views "cover_override" -D 'secondary_enabled=true' \
+        -D 'front_cover=true' -D 'primary_front_cover=false' -D 'secondary_front_cover=true'
+    assert_views_exist "cover_override"
+}
+
 @test "secondary layout rejects impossible dimensions" {
     local setting
     for setting in 'secondary_count=0' 'secondary_count=1.5' \
         'secondary_width=-1' 'secondary_width=200' 'secondary_depth=1' \
-        'secondary_count=3' 'device_separation=5'; do
+        'secondary_count=3' 'device_separation=-1'; do
         run "$OPENSCAD" -o "$RENDERS/invalid_layout.stl" \
             -D 'secondary_enabled=true' -D "$setting" "$SCAD"
         [ "$status" -ne 0 ]

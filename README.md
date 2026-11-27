@@ -34,29 +34,43 @@ in millimeters; `secondary_count` is the **total** number of secondary copies
 stacked vertically. The primary device and secondary column are vertically
 centered, and the complete pair is horizontally centered between the rails.
 
-`device_separation` is the printed horizontal divider width **between the
-tolerance-expanded openings**, not a center-to-center distance. It must be at
-least `case_thickness`. Actual device edges have this separation plus
-`2*tolerance`. Adjacent secondary openings share exactly one `case_thickness`
+`device_separation` is **extra spacing beyond one shared wall**, not a
+center-to-center distance. It defaults to zero: adjacent devices use just one
+`case_thickness` divider, not two touching walls. The tolerance-expanded
+openings are separated by `case_thickness + device_separation`; actual device
+edges have this separation plus `2*tolerance`. Negative spacing is rejected.
+This replaces the previous divider-width interpretation of this parameter.
+Adjacent secondary openings share exactly one `case_thickness`
 shelf, rather than two walls. Each opening includes `tolerance` on every side;
-each column has its own depth and rear zip-tie slots. Air vents are limited to
-the column exterior, leaving the divider and shared shelves solid except for
-rear tie slots.
+each column has its own depth and rear zip-tie slots. With `air_holes=true`,
+the shared divider and shelves are honeycomb-perforated as well as the exterior.
+Divider hexagons are up to 12 mm across, with 2 mm webs/borders, and shrink to
+fit the vertical overlap between devices. Overlaps too small for a 3 mm hexagon
+and its border stay solid. Shelf hexagons are 12 mm across with 2 mm webs and
+3 mm borders. Cuts stay inside cavity footprints to preserve supporting joints;
+`air_holes=false` leaves all chassis walls and shelves solid.
 
-Set `front_cover=true` for an **integral honeycomb-perforated front cover**.
-Devices load from the rear; this setting overrides `front_plate_hole` and
-`front_lip`. The cover is printed flat against the bed with the rest of the
+Use `primary_front_cover` and `secondary_front_cover` independently for
+**integral honeycomb-perforated front covers**. The secondary setting covers
+every secondary clone. A covered device loads from the rear; its cover
+overrides `front_plate_hole` and `front_lip` only for that device column.
+The legacy `front_cover` flag supplies the default for both settings, so
+existing covered configurations still work; explicit per-column settings
+override it. Both covers are off by default.
+The cover is printed flat against the bed with the rest of the
 mount, needs no separate fasteners, and uses `front_plate_thickness`.
 `front_cover_hex_diameter` (default 8 mm) is vertex-to-vertex,
 `front_cover_web_thickness` (1.5 mm) is the minimum material between hexagons,
 and `front_cover_border` (2 mm) keeps complete holes away from opening edges.
 The rack mounting ears remain solid apart from their usual mounting holes.
 
-For example, a 2U mount with three secondary copies and a honeycomb front:
+For example, a 2U mount with three secondary copies, a single shared divider,
+and only the primary device covered:
 
 ```bash
 openscad -D 'rack_height=2' -D 'secondary_enabled=true' \
-  -D 'secondary_count=3' -D 'device_separation=6' -D 'front_cover=true' \
+  -D 'secondary_count=3' -D 'device_separation=0' \
+  -D 'primary_front_cover=true' -D 'secondary_front_cover=false' \
   -o rack.stl 10InchRackGenerator.scad
 ```
 
