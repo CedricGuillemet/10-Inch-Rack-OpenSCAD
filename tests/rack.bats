@@ -15,6 +15,9 @@ setup_file() {
         half_height_holes case_thickness front_plate_thickness
         front_plate_hole front_lip tolerance
         keystones
+        secondary_enabled secondary_width secondary_depth secondary_height
+        secondary_count device_separation
+        front_cover front_cover_hex_diameter front_cover_web_thickness front_cover_border
     )
     for p in "${params[@]}"; do
         param_defined "$p" || { echo "Missing parameter: $p"; return 1; }
@@ -56,6 +59,53 @@ setup_file() {
 @test "air holes disabled" {
     render_views "no_air" -D 'air_holes=false'
     assert_views_exist "no_air"
+}
+
+@test "honeycomb front cover" {
+    render_views "honeycomb_cover" -D 'front_cover=true'
+    assert_views_exist "honeycomb_cover"
+}
+
+@test "secondary device beside primary" {
+    render_views "secondary_beside" -D 'secondary_enabled=true' -D 'device_separation=12'
+    assert_views_exist "secondary_beside"
+}
+
+@test "secondary clones share shelves behind honeycomb cover" {
+    render_views "secondary_stack" -D 'secondary_enabled=true' \
+        -D 'secondary_count=3' -D 'rack_height=2' -D 'front_cover=true'
+    assert_views_exist "secondary_stack"
+}
+
+@test "secondary clones with different wall thickness and tolerance" {
+    render_views "secondary_thin" -D 'secondary_enabled=true' \
+        -D 'secondary_count=2' -D 'rack_height=2' \
+        -D 'case_thickness=3' -D 'device_separation=3' -D 'tolerance=0.6' \
+        -D 'front_plate_hole=false' -D 'air_holes=false'
+    assert_views_exist "secondary_thin"
+}
+
+@test "secondary layout rejects impossible dimensions" {
+    local setting
+    for setting in 'secondary_count=0' 'secondary_count=1.5' \
+        'secondary_width=-1' 'secondary_width=200' 'secondary_depth=1' \
+        'secondary_count=3' 'device_separation=5'; do
+        run "$OPENSCAD" -o "$RENDERS/invalid_layout.stl" \
+            -D 'secondary_enabled=true' -D "$setting" "$SCAD"
+        [ "$status" -ne 0 ]
+        [[ "$output" == *"ERROR: Assertion"* ]]
+    done
+}
+
+@test "honeycomb cover rejects unusable holes and borders" {
+    local setting
+    for setting in 'front_cover_hex_diameter=0' 'front_cover_web_thickness=0' \
+        'front_cover_border=-1' 'front_cover_hex_diameter=100'; do
+        run "$OPENSCAD" -o "$RENDERS/invalid_cover.stl" \
+            -D 'front_cover=true' -D "$setting" "$SCAD"
+        [ "$status" -ne 0 ]
+        [[ "$output" == *"ERROR: Assertion"* ]]
+    done
 }
 
 @test "front wire holes" {

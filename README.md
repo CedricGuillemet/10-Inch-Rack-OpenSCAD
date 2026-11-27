@@ -25,6 +25,50 @@ Every saved preset is also covered by the test suite (see the
 rendered automatically with no test edits.
 
 
+## Side-by-side devices and honeycomb front
+
+All new features are off by default, so existing presets retain their layout.
+Enable `secondary_enabled` to put the secondary device to the right of the
+primary device. Set `secondary_width`, `secondary_depth`, and `secondary_height`
+in millimeters; `secondary_count` is the **total** number of secondary copies
+stacked vertically. The primary device and secondary column are vertically
+centered, and the complete pair is horizontally centered between the rails.
+
+`device_separation` is the printed horizontal divider width **between the
+tolerance-expanded openings**, not a center-to-center distance. It must be at
+least `case_thickness`. Actual device edges have this separation plus
+`2*tolerance`. Adjacent secondary openings share exactly one `case_thickness`
+shelf, rather than two walls. Each opening includes `tolerance` on every side;
+each column has its own depth and rear zip-tie slots. Air vents are limited to
+the column exterior, leaving the divider and shared shelves solid except for
+rear tie slots.
+
+Set `front_cover=true` for an **integral honeycomb-perforated front cover**.
+Devices load from the rear; this setting overrides `front_plate_hole` and
+`front_lip`. The cover is printed flat against the bed with the rest of the
+mount, needs no separate fasteners, and uses `front_plate_thickness`.
+`front_cover_hex_diameter` (default 8 mm) is vertex-to-vertex,
+`front_cover_web_thickness` (1.5 mm) is the minimum material between hexagons,
+and `front_cover_border` (2 mm) keeps complete holes away from opening edges.
+The rack mounting ears remain solid apart from their usual mounting holes.
+
+For example, a 2U mount with three secondary copies and a honeycomb front:
+
+```bash
+openscad -D 'rack_height=2' -D 'secondary_enabled=true' \
+  -D 'secondary_count=3' -D 'device_separation=6' -D 'front_cover=true' \
+  -o rack.stl 10InchRackGenerator.scad
+```
+
+In secondary mode, both columns, their divider, and the outer walls must fit
+within the rail clearance (221.5 mm for 10-inch racks, 120.65 mm for 6-inch
+racks). The complete stack and its outer walls must fit within
+`44.45*rack_height`. Increase rack height or reduce device sizes if an assertion
+reports insufficient space. Invalid counts, nonpositive dimensions, inadequate
+cover borders/hole sizes, and collisions with enabled keystone jacks are also
+reported as explicit errors. These fit checks also apply to a single device
+when the honeycomb cover is enabled.
+
 ## Testing
 
 ### Manual Testing
